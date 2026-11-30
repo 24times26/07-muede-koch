@@ -6,10 +6,10 @@
 
 ## MVP / PoC
 
-- [ ] Timer anlegen: Name, Minuten, Farbe (6), Ton (4)
-- [ ] Kacheln im Vollbild-Raster, Start/Pause/Reset
-- [ ] Ablauf: Ton + Sprachansage («Nudeln fertig»)
-- [ ] Wake Lock, Presets lokal gespeichert
+- [x] Timer anlegen: Name, Minuten, Farbe (6), Ton (4)
+- [x] Kacheln im Vollbild-Raster, Start/Pause/Reset
+- [x] Ablauf: Ton + Sprachansage («Nudeln fertig»)
+- [x] Wake Lock, Presets lokal gespeichert
 
 **Fertig, wenn** Drei Timer laufen parallel, jeder klingt anders.
 
@@ -34,8 +34,8 @@ Den Inhalt von [`PROMPT.md`](PROMPT.md) in Claude, ChatGPT oder ein anderes Mode
 
 ## Log
 
-- Modell(e):
-- Aktive Prompting-Zeit:
-- Von Hand korrigiert:
-- Bester Prompt:
+- Modell(e): Vibe Code (mistral-large-4-0), umgesetzt auf Basis von PROMPT.md
+- Aktive Prompting-Zeit: 1 Session
+- Von Hand korrigiert: nein
+- Bester Prompt: PROMPT.md unverändert
 - Link: https://24times26.github.io/07-muede-koch/
