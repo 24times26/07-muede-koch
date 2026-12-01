@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Müde-Koch · Tür 7 · 24times26</title>
 <style>
   :root { --bg:#0f172a; --fg:#e2e8f0; --mut:#94a3b8; --acc:#fbbf24; }
@@ -41,6 +41,26 @@
   #err { color:#f87171; font-weight:600; }
   .hint { font-size:13px; color:var(--mut); padding:0 14px 12px; line-height:1.5; }
 </style>
+<style>
+:root { --bg:#172321; --fg:#f8f7ed; --mut:#c5d3c9; --acc:#d5e7a4; }
+body { max-width:70rem; margin:auto; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header { padding:22px 16px 10px; }
+h1 { font-size:clamp(1.35rem,5vw,2.1rem); }
+#grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); }
+.tile { box-shadow:inset 0 0 0 1px #0003; }
+.tile .clock { font-size:clamp(2.5rem,8vw,3.4rem); }
+.tile .btns button { background:#202a28; color:#fff; }
+.tile .btns button[data-a=toggle] { flex:2; min-width:94px; }
+#sheet .card { background:#233533; max-height:94dvh; padding-bottom:max(18px,env(safe-area-inset-bottom)); }
+.sw { padding:0; }
+.hint { margin:0; }
+@media(prefers-reduced-motion:reduce) { .tile.done { animation:none; } }
+</style>
+<style>
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+button:where(:not([disabled])) { min-height: 44px; min-width: 44px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+</style>
 </head>
 <body>
 <header>
@@ -48,6 +68,7 @@
   <button id="addBtn">+ Timer</button>
 </header>
 <p class="hint">Mehrere Koch-Timer parallel – jeder mit eigener Farbe, eigenem Ton und Sprachansage. Alles bleibt auf diesem Gerät.</p>
+<p id="notice" class="hint" role="status" hidden></p>
 <div id="grid"></div>
 <div id="sheet">
   <div class="card">
@@ -56,7 +77,7 @@
       <input id="fName" maxlength="24" placeholder="z. B. Nudeln" value="Nudeln">
     </label>
     <label>Minuten
-      <input id="fMin" type="number" min="1" max="600" value="9">
+      <input id="fMin" inputmode="numeric" type="number" min="1" max="600" value="9">
     </label>
     <label>Farbe</label>
     <div class="swatches" id="fColors"></div>
@@ -77,21 +98,36 @@
   const TONES = [{ id: 0, name: 'Glocke' }, { id: 1, name: 'Pieps' }, { id: 2, name: 'Fanfare' }, { id: 3, name: 'Vibro' }];
   const KEY = 'muedeKochTimers';
   let timers = load();
-  let audio = null, wakeLock = null;
+  let audio = null, wakeLock = null, lockPending = false, nextAlarm = 0;
+  const notice = $("#notice");
+  function warn(message) { notice.hidden = false; notice.textContent = message; }
   let selColor = 0, selTone = 0, editing = null;
 
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY));
+      if (!Array.isArray(data)) return [];
+      return data.filter(t => t && typeof t.name === 'string' && Number.isFinite(t.total) && t.total >= 1 && t.total <= 36000)
+        .map(t => ({ ...t, color: COLORS[t.color] ? t.color : 0, tone: TONES[t.tone] ? t.tone : 0,
+          pausedAccum: (t.running || t.pausedLeft != null) && Number.isFinite(t.pausedAccum) ? Math.max(0, Math.min(t.total, t.pausedAccum)) : 0,
+          pausedLeft: Number.isFinite(t.pausedLeft) ? Math.max(0, Math.min(t.total, t.pausedLeft)) : null,
+          running: t.running === true && !t.done && Number.isFinite(t.startedAt) }));
+    } catch { return []; }
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(timers)); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(timers)); } catch { warn("Timer können hier nur bis zum Schliessen der Seite behalten werden."); } }
   function ensureAudio() {
     if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
-    if (audio && audio.state === 'suspended') audio.resume();
+    if (audio && audio.state === 'suspended') audio.resume().catch(() => warn('Der Browser hat den Ton blockiert. Prüfe den Ton im Timer-Formular.'));
     return audio;
   }
-  function playTone(id) {
+  function playTone(id, queue = false) {
     const ac = ensureAudio(); if (!ac) return;
-    const t0 = ac.currentTime;
+    if (queue && ac.state !== 'running') {
+      warn('Ein Timer ist abgelaufen. Für Ton muss die Seite zuvor mit einem Tap aktiviert sein.');
+      return;
+    }
+    const t0 = queue ? Math.max(ac.currentTime, nextAlarm) : ac.currentTime;
+    if (queue) nextAlarm = t0 + .92;
     const beep = (f, t, d, type = 'sine', vol = 0.25) => {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = type; o.frequency.value = f;
@@ -110,15 +146,23 @@
       if (!('speechSynthesis' in window)) return;
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'de-CH'; u.rate = 1.05;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
+      speechSynthesis.speak(u);
     } catch (e) { /* egal */ }
   }
   async function holdWakeLock() {
+    if (!navigator.wakeLock || lockPending || wakeLock || document.hidden || !timers.some(t => t.running)) return;
+    lockPending = true;
     try {
-      if ('wakeLock' in navigator) {
-        if (!wakeLock) wakeLock = await navigator.wakeLock.request('screen');
-      }
-    } catch (e) { /* nicht kritisch */ }
+      wakeLock = await navigator.wakeLock.request('screen');
+      const lock = wakeLock;
+      lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+      if (!timers.some(t => t.running)) await lock.release();
+    } catch { /* Countdown remains based on clock time. */ }
+    finally { lockPending = false; }
+  }
+  function remaining(t) {
+    if (!t.running) return t.pausedLeft ?? t.total;
+    return Math.max(0, t.total - (Date.now() - t.startedAt) / 1000 - (t.pausedAccum || 0));
   }
   function fmt(sec) {
     sec = Math.max(0, Math.ceil(sec));
@@ -133,56 +177,61 @@
     }
     timers.forEach(t => {
       const total = t.total;
-      const left = t.running ? Math.max(0, total - (Date.now() - t.startedAt) / 1000 - (t.pausedAccum || 0)) : (t.pausedLeft != null ? t.pausedLeft : total);
+      const left = remaining(t);
       const el = document.createElement('div');
       el.className = 'tile' + (t.done ? ' done' : '');
       el.style.background = COLORS[t.color % COLORS.length];
-      el.innerHTML = '<div class="name">' + esc(t.name) + '</div>' +
+      el.innerHTML = '<div class="name">' + esc(t.name) + (t.done ? ' · fertig' : '') + '</div>' +
         '<div class="clock">' + fmt(left) + '</div>' +
         '<div class="bar"><i style="width:' + (total ? Math.min(100, left / total * 100) : 0) + '%"></i></div>' +
         '<div class="btns">' +
         '<button data-a="toggle">' + (t.running ? '⏸ Pause' : '▶ Start') + '</button>' +
-        '<button data-a="reset">↺</button>' +
-        '<button data-a="del">🗑</button></div>';
+        '<button data-a="reset" aria-label="Zurücksetzen">↺</button>' +
+        '<button data-a="del" aria-label="Löschen">🗑</button></div>';
       el.querySelector('[data-a=toggle]').onclick = () => toggle(t);
-      el.querySelector('[data-a=reset]').onclick = () => { t.running = false; t.pausedLeft = null; t.done = false; save(); render(); };
+      el.querySelector('[data-a=reset]').onclick = () => { t.running = false; t.pausedLeft = null; t.pausedAccum = 0; t.done = false; save(); render(); };
       el.querySelector('[data-a=del]').onclick = () => { timers = timers.filter(x => x !== t); save(); render(); };
       grid.appendChild(el);
     });
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function toggle(t) {
-    ensureAudio(); holdWakeLock();
+    if (!ensureAudio()) warn("Dieser Browser unterstützt keinen Alarmton. Der Ablauf wird angezeigt.");
     if (t.running) {
       t.pausedAccum = (t.pausedAccum || 0) + (Date.now() - t.startedAt) / 1000;
       t.pausedLeft = Math.max(0, t.total - t.pausedAccum);
       t.running = false;
     } else {
-      if (t.pausedLeft != null && t.pausedLeft <= 0) { t.pausedLeft = null; }
+      if (t.done || t.pausedLeft === 0) { t.pausedLeft = null; t.pausedAccum = 0; }
       t.startedAt = Date.now();
       t.running = true; t.done = false;
     }
-    save(); render();
+    save(); render(); holdWakeLock();
   }
   function tick() {
-    let anyRunning = false, changed = false;
-    timers.forEach(t => {
+    let changed = false;
+    timers.forEach((t, i) => {
       if (!t.running) return;
-      anyRunning = true;
-      const left = Math.max(0, t.total - (Date.now() - t.startedAt) / 1000 - (t.pausedAccum || 0));
-      if (left <= 0 && !t.done) {
-        t.done = true; t.running = false; changed = true;
-        playTone(t.tone);
+      const left = remaining(t);
+      if (left === 0) {
+        t.done = true; t.running = false; t.pausedLeft = 0; changed = true;
+        playTone(t.tone, true);
         speak(t.name + ' ist fertig!');
+      } else {
+        const tile = grid.children[i];
+        tile.querySelector('.clock').textContent = fmt(left);
+        tile.querySelector('.bar i').style.width = left / t.total * 100 + '%';
       }
     });
-    if (anyRunning || changed) render();
-    if (!anyRunning && wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    if (changed) { save(); render(); }
+    if (!timers.some(t => t.running) && wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
   }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); holdWakeLock(); } });
   // Formular
   const fColors = $('#fColors'), fTones = $('#fTones');
   COLORS.forEach((c, i) => {
     const b = document.createElement('button');
+    b.setAttribute('aria-label', ['Rot','Gelb','Grün','Blau','Violett','Rosa'][i]);
     b.className = 'sw' + (i === selColor ? ' sel' : ''); b.style.background = c;
     b.onclick = () => { selColor = i; fColors.querySelectorAll('.sw').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
     fColors.appendChild(b);
@@ -193,6 +242,7 @@
     b.onclick = () => { selTone = tn.id; ensureAudio(); playTone(tn.id); fTones.querySelectorAll('.tone').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
     fTones.appendChild(b);
   });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') sheet.classList.remove('open'); });
   $('#addBtn').onclick = () => { editing = null; $('#sheetTitle').textContent = 'Neuer Timer'; sheet.classList.add('open'); };
   $('#cancelBtn').onclick = () => sheet.classList.remove('open');
   $('#saveBtn').onclick = () => {
