@@ -1,263 +1,569 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Müde-Koch · Tür 7 · 24times26</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f1e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%8F%B2%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<title>Müde-Koch · Koch-Timer</title>
 <style>
-  :root { --bg:#0f172a; --fg:#e2e8f0; --mut:#94a3b8; --acc:#fbbf24; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; min-height:100%; background:var(--bg); color:var(--fg);
-    font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
-  header { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; flex-wrap:wrap; gap:8px; }
-  h1 { font-size:20px; margin:0; }
-  button { font:inherit; font-weight:700; border:0; border-radius:14px; padding:12px 18px; font-size:16px;
-    background:var(--acc); color:#1f2937; cursor:pointer; }
-  button:active { transform:scale(.97); }
-  button.ghost { background:rgba(148,163,184,.18); color:var(--fg); border:1px solid rgba(148,163,184,.4); }
-  button.small { padding:8px 12px; font-size:14px; border-radius:10px; }
-  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; padding:0 14px 20px; }
-  .tile { border-radius:18px; padding:14px; min-height:150px; display:flex; flex-direction:column; gap:8px; color:#0f172a; }
-  .tile .name { font-weight:800; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .tile .clock { font-size:34px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1; }
-  .tile .bar { height:8px; border-radius:99px; background:rgba(0,0,0,.18); overflow:hidden; }
-  .tile .bar i { display:block; height:100%; background:rgba(0,0,0,.55); border-radius:99px; }
-  .tile .btns { display:flex; gap:6px; margin-top:auto; flex-wrap:wrap; }
-  .tile .btns button { flex:1; min-width:56px; background:rgba(0,0,0,.22); color:#fff; }
-  .tile.done { animation:flash .5s ease 6; }
-  @keyframes flash { 50% { filter:brightness(1.5); } }
-  #sheet { position:fixed; inset:0; z-index:10; background:rgba(15,23,42,.9); display:none; align-items:flex-end; justify-content:center; }
-  #sheet.open { display:flex; }
-  #sheet .card { background:#1e293b; border-radius:20px 20px 0 0; padding:18px; width:100%; max-width:520px; display:flex; flex-direction:column; gap:12px; max-height:90vh; overflow:auto; }
-  #sheet h2 { margin:0; font-size:19px; }
-  label { font-size:13px; color:var(--mut); display:flex; flex-direction:column; gap:6px; font-weight:600; }
-  input, select { font:inherit; font-size:17px; padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.4); background:#0f172a; color:var(--fg); }
-  .swatches { display:flex; gap:8px; flex-wrap:wrap; }
-  .sw { width:38px; height:38px; border-radius:50%; border:3px solid transparent; cursor:pointer; }
-  .sw.sel { border-color:#fff; }
-  .tones { display:flex; gap:8px; flex-wrap:wrap; }
-  .tone { padding:8px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.4); background:#0f172a; color:var(--fg); cursor:pointer; font-weight:600; }
-  .tone.sel { background:var(--acc); color:#1f2937; border-color:var(--acc); }
-  #err { color:#f87171; font-weight:600; }
-  .hint { font-size:13px; color:var(--mut); padding:0 14px 12px; line-height:1.5; }
-</style>
-<style>
-:root { --bg:#172321; --fg:#f8f7ed; --mut:#c5d3c9; --acc:#d5e7a4; }
-body { max-width:70rem; margin:auto; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-header { padding:22px 16px 10px; }
-h1 { font-size:clamp(1.35rem,5vw,2.1rem); }
-#grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); }
-.tile { box-shadow:inset 0 0 0 1px #0003; }
-.tile .clock { font-size:clamp(2.5rem,8vw,3.4rem); }
-.tile .btns button { background:#202a28; color:#fff; }
-.tile .btns button[data-a=toggle] { flex:2; min-width:94px; }
-#sheet .card { background:#233533; max-height:94dvh; padding-bottom:max(18px,env(safe-area-inset-bottom)); }
-.sw { padding:0; }
-.hint { margin:0; }
-@media(prefers-reduced-motion:reduce) { .tile.done { animation:none; } }
-</style>
-<style>
-:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-button:where(:not([disabled])) { min-height: 44px; min-width: 44px; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+@font-face{font-family:Zuricc;src:url(fonts/Zuricc-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Zuricc;src:url(fonts/Zuricc-Black.woff2) format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"Zuricc Display";src:url(fonts/ZuriccDisplay-Black.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{--paper:#f4f1e8;--ink:#11100e;--rule:#b9b4aa;--cobalt:#2916d4;--brass:#ffe500;--vermilion:#ff4c14;--pad:clamp(16px,4vw,44px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.35 Zuricc,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1050px;margin:auto;padding:env(safe-area-inset-top) max(var(--pad),env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left))}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;cursor:pointer;font-weight:900}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+[hidden]{display:none!important}
+header,.section-head,.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{min-height:68px;border-bottom:3px solid var(--ink)}
+.brand{font-size:1.15rem;font-weight:900}
+.top-actions{display:flex;align-items:center;gap:8px}
+#language{width:auto;font-weight:900}
+button.plain{background:none;border:0;padding:0 .4rem}
+button.solid,button.outline{background:var(--ink);border:2px solid var(--ink);color:var(--paper);padding:0 .9rem}
+button.outline{background:transparent;color:var(--ink)}
+#cook{display:flex;align-items:center;gap:.45rem;border:2px solid var(--ink);background:none;padding:0 .7rem}
+#cook i{width:.8rem;height:.8rem;border:2px solid currentColor;transform:rotate(45deg);display:block}
+#cook[aria-pressed=true]{background:var(--ink);color:var(--brass)}
+#cook[aria-pressed=true] i{background:currentColor;animation:spin 10s linear infinite}
+@keyframes spin{to{transform:rotate(405deg)}}
+
+.hero{--accent:var(--ink);--on-accent:var(--paper);background:var(--accent);color:var(--on-accent);padding:clamp(22px,5vw,58px);display:grid;align-items:end;gap:18px;min-height:clamp(300px,52vh,520px);transition:background-color .4s,color .4s}
+.hero[data-state=idle]{--accent:#e3dfd2;--on-accent:var(--ink)}
+.hero[data-state=fine]{--accent:var(--cobalt);--on-accent:#fff}
+.hero[data-state=paused]{--accent:#181521;--on-accent:#e6ff37}
+.hero[data-state=soon]{--accent:var(--brass);--on-accent:var(--ink)}
+.hero[data-state=done]{--accent:var(--vermilion);--on-accent:var(--ink)}
+.hero[data-state=late]{--accent:#d20042;--on-accent:#fff}
+.hero[data-state=done],.hero[data-state=late]{animation:pulse 1s steps(2) infinite}
+@keyframes pulse{50%{filter:brightness(1.12)}}
+.hero-label{text-transform:uppercase;font-size:.8rem;letter-spacing:.12em;font-weight:900;margin:0}
+.hero h1{margin:.13em 0 0;font-size:clamp(2.8rem,10vw,7.4rem);font-weight:900;line-height:.86;letter-spacing:-.062em;word-spacing:.12em;overflow-wrap:anywhere;text-wrap:balance}
+.hero-clock{margin:0 0 .18em;font:900 clamp(4rem,19vw,10.5rem)/.8 "Zuricc Display",Zuricc,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero-detail{margin:0;font-size:clamp(1.1rem,2.6vw,1.7rem);max-width:37ch}
+.hero-bottom{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
+.hero .outline{border-color:currentColor;color:inherit}
+.hero .solid{background:var(--on-accent);border-color:var(--on-accent);color:var(--accent)}
+.hero-meta{margin:0;font-size:.9rem;font-weight:900}
+
+.status{font-size:.875rem;margin:.6rem 0}
+.status:empty{display:none}
+.section-head{border-bottom:3px solid var(--ink);min-height:52px;margin-top:22px}
+.section-head h2{font-size:1.6rem;line-height:1;margin:0}
+.hint{font-size:.875rem;margin:.6rem 0}
+#grid{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:12px}
+.tile{--bg:#2916d4;--fg:#fff;background:var(--bg);color:var(--fg);padding:14px;display:flex;flex-direction:column;gap:8px;min-height:190px}
+.tile-top{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.tile-name{font-weight:900;font-size:1.2rem;line-height:1.05;overflow-wrap:anywhere}
+.tile-meta{font-size:.82rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em}
+.tile-clock{font:900 clamp(2.6rem,11vw,3.6rem)/.85 "Zuricc Display",Zuricc,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.track{height:4px;background:color-mix(in srgb,currentColor 25%,transparent)}
+.fill{display:block;height:100%;background:currentColor}
+.tile-btns{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
+.tile-btns button{background:none;border:2px solid currentColor;color:inherit;padding:0 .6rem}
+.tile-btns .main{flex:1;background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tile[data-state=done] .tile-clock,.tile[data-state=late] .tile-clock{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+
+dialog{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#0d0d0db8}
+.dialog-head{border-bottom:3px solid var(--ink);padding-bottom:8px}
+.dialog-head h2{margin:0;font-size:1.5rem;line-height:1}
+form{display:grid;gap:14px}
+label,.field-label{display:grid;gap:4px;font-weight:900}
+input,select{min-width:0;width:100%;min-height:44px;border:1px solid var(--ink);padding:0 .5rem;background:none;border-radius:0}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.chip{border:1px solid var(--ink);background:none;text-align:left;padding:6px 8px;display:flex;flex-direction:column;justify-content:center;gap:2px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.chip small{font-weight:400;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.preset-line{margin:0;font-size:.95rem;border-left:3px solid var(--ink);padding-left:.6rem}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:44px;height:44px;border:2px solid var(--ink);padding:0}
+.sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:3px}
+.tone[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tone{border:1px solid var(--ink);background:none;padding:0 .7rem}
+.dialog-actions{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:-20px;background:var(--paper);padding:10px 0 12px;border-top:1px solid var(--rule)}
+.dialog-actions .solid{flex:1}
+@media(max-width:420px){header{gap:4px}.top-actions{gap:4px}.brand{font-size:1rem}#language{padding:0 .2rem}#cook{padding:0 .45rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>⏲️ Müde-Koch</h1>
-  <button id="addBtn">+ Timer</button>
-</header>
-<p class="hint">Mehrere Koch-Timer parallel – jeder mit eigener Farbe, eigenem Ton und Sprachansage. Alles bleibt auf diesem Gerät.</p>
-<p id="notice" class="hint" role="status" hidden></p>
-<div id="grid"></div>
-<div id="sheet">
-  <div class="card">
-    <h2 id="sheetTitle">Neuer Timer</h2>
-    <label>Name
-      <input id="fName" maxlength="24" placeholder="z. B. Nudeln" value="Nudeln">
-    </label>
-    <label>Minuten
-      <input id="fMin" inputmode="numeric" type="number" min="1" max="600" value="9">
-    </label>
-    <label>Farbe</label>
-    <div class="swatches" id="fColors"></div>
-    <label>Klingelton</label>
-    <div class="tones" id="fTones"></div>
-    <div class="row" style="display:flex;gap:10px;">
-      <button id="saveBtn" style="flex:1;">Speichern</button>
-      <button id="cancelBtn" class="ghost">Abbrechen</button>
+<main>
+  <header>
+    <div class="brand" data-copy="brand">Müde-Koch</div>
+    <div class="top-actions">
+      <select id="language" aria-label="Sprache">
+        <option value="en" lang="en">EN</option><option value="de" lang="de">DE</option>
+        <option value="fr" lang="fr">FR</option><option value="es" lang="es">ES</option>
+      </select>
+      <button type="button" id="cook" aria-pressed="false"><i aria-hidden="true"></i><span data-copy="cookMode">Kochmodus</span></button>
     </div>
-    <div id="err"></div>
-  </div>
-</div>
+  </header>
+  <section class="hero" id="hero" data-state="empty">
+    <div><p class="hero-label" id="hero-label"></p><h1 id="hero-name"></h1></div>
+    <div>
+      <p class="hero-clock" id="hero-clock" hidden></p>
+      <p class="hero-detail" id="hero-detail"></p>
+      <div class="hero-bottom">
+        <button type="button" class="solid" id="hero-main" hidden></button>
+        <button type="button" class="outline" id="hero-plus" data-copy="plusOne" hidden></button>
+        <p class="hero-meta" id="hero-meta"></p>
+      </div>
+    </div>
+  </section>
+  <p class="status" id="notice" role="status"></p>
+  <section aria-labelledby="timers-heading">
+    <div class="section-head"><h2 id="timers-heading" data-copy="timers"></h2><button type="button" class="plain" id="add" data-copy="add"></button></div>
+    <p class="hint" data-copy="intro"></p>
+    <ul id="grid"></ul>
+  </section>
+</main>
+<dialog id="timer-dialog" aria-labelledby="timer-title">
+  <form id="timer-form" novalidate>
+    <div class="dialog-head"><h2 id="timer-title"></h2><button type="button" class="plain" id="close-dialog" data-copy="close"></button></div>
+    <div class="field-label"><span data-copy="presetsLabel"></span><div class="presets" id="presets"></div></div>
+    <p class="preset-line" id="preset-line" hidden></p>
+    <label><span data-copy="name"></span><input id="f-name" maxlength="30" autocomplete="off"></label>
+    <label><span data-copy="duration"></span><input id="f-min" type="number" inputmode="decimal" min="0.5" max="600" step="0.5"></label>
+    <div class="field-label"><span data-copy="colour"></span><div class="row" id="f-colours"></div></div>
+    <div class="field-label"><span data-copy="tone"></span><div class="row" id="f-tones"></div></div>
+    <div class="dialog-actions">
+      <button type="submit" class="solid" value="start" id="submit-start" data-copy="startNow"></button>
+      <button type="submit" class="outline" value="save" id="submit-save"></button>
+    </div>
+  </form>
+</dialog>
+<script src="copy.js"></script>
 <script>
 (() => {
-  const $ = s => document.querySelector(s);
-  const grid = $('#grid'), sheet = $('#sheet'), errBox = $('#err');
-  const COLORS = ['#f87171', '#fbbf24', '#4ade80', '#38bdf8', '#a78bfa', '#f472b6'];
-  const TONES = [{ id: 0, name: 'Glocke' }, { id: 1, name: 'Pieps' }, { id: 2, name: 'Fanfare' }, { id: 3, name: 'Vibro' }];
-  const KEY = 'muedeKochTimers';
+  const $ = id => document.getElementById(id);
+  const KEY = 'muedeKochTimers', LANG_KEY = 'muedeKochLanguage', COOK_KEY = 'muedeKochCookMode';
+  const languages = ['en', 'de', 'fr', 'es'];
+  const locales = ['en-GB', 'de-CH', 'fr-CH', 'es-ES'];
+  const REMIND_MS = 30000, MAX_RINGS = 10, LATE_SEC = 120;
+  let language = 'en';
+  try {
+    const choice = localStorage.getItem(LANG_KEY) || navigator.language.split('-')[0];
+    if (languages.includes(choice)) language = choice;
+  } catch {}
+  const local = options => options[languages.indexOf(language)];
+  const t = (key, values = {}) => local(copy[key]).replace(/\{(\w+)\}/g, (_, n) => values[n]);
+  const nameOf = timer => {
+    const preset = presets[timer.preset];
+    return preset && timer.name === preset.names[0] ? local(preset.names) : timer.name;
+  };
+
   let timers = load();
-  let audio = null, wakeLock = null, lockPending = false, nextAlarm = 0;
-  const notice = $("#notice");
-  function warn(message) { notice.hidden = false; notice.textContent = message; }
-  let selColor = 0, selTone = 0, editing = null;
+  let cookMode = false;
+  try { cookMode = localStorage.getItem(COOK_KEY) === '1'; } catch {}
+  let audio = null, nextAlarm = 0, wakeLock = null, lockPending = false;
+  let editing = null, selPreset = '', selColour = 0, selTone = 0, lastSig = '';
+  const lastRing = new Map();
+
+  function newId() { return Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''); }
 
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(KEY));
       if (!Array.isArray(data)) return [];
-      return data.filter(t => t && typeof t.name === 'string' && Number.isFinite(t.total) && t.total >= 1 && t.total <= 36000)
-        .map(t => ({ ...t, color: COLORS[t.color] ? t.color : 0, tone: TONES[t.tone] ? t.tone : 0,
-          pausedAccum: (t.running || t.pausedLeft != null) && Number.isFinite(t.pausedAccum) ? Math.max(0, Math.min(t.total, t.pausedAccum)) : 0,
-          pausedLeft: Number.isFinite(t.pausedLeft) ? Math.max(0, Math.min(t.total, t.pausedLeft)) : null,
-          running: t.running === true && !t.done && Number.isFinite(t.startedAt) }));
+      const now = Date.now();
+      return data.filter(x => x && typeof x.name === 'string' && Number.isFinite(x.total) && x.total >= 30 && x.total <= 36000)
+        .slice(0, 40).map(x => {
+          const timer = { id: typeof x.id === 'string' ? x.id : newId(), name: x.name.slice(0, 30), total: Math.round(x.total),
+            colour: colours[x.colour ?? x.color] ? (x.colour ?? x.color) : 0, tone: tones[x.tone] ? x.tone : 0,
+            preset: presets[x.preset] ? x.preset : undefined, running: false, left: x.total, done: false, ack: true, doneAt: null };
+          if (Number.isFinite(x.endsAt)) {                       // current format
+            timer.running = x.running === true && !x.done;
+            timer.endsAt = x.endsAt;
+            timer.left = Number.isFinite(x.left) ? Math.max(0, Math.min(timer.total + 3600, x.left)) : timer.total;
+          } else if (x.running === true && Number.isFinite(x.startedAt)) { // first version
+            timer.running = true;
+            timer.endsAt = x.startedAt + (x.total - (x.pausedAccum || 0)) * 1000;
+          } else if (Number.isFinite(x.left) || Number.isFinite(x.pausedLeft)) {
+            timer.left = Math.max(0, Math.min(timer.total + 3600, x.left ?? x.pausedLeft));
+          }
+          if (x.done === true) {
+            timer.done = true; timer.left = 0;
+            timer.doneAt = Number.isFinite(x.doneAt) ? x.doneAt : now;
+            timer.ack = x.ack !== false || !Number.isFinite(x.doneAt);
+          }
+          return timer;
+        });
     } catch { return []; }
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(timers)); } catch { warn("Timer können hier nur bis zum Schliessen der Seite behalten werden."); } }
-  function ensureAudio() {
-    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
-    if (audio && audio.state === 'suspended') audio.resume().catch(() => warn('Der Browser hat den Ton blockiert. Prüfe den Ton im Timer-Formular.'));
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(timers)); }
+    catch { notify(t('storageTemp')); }
+  }
+  function notify(message) { $('notice').textContent = message; }
+
+  /* ---------- time ---------- */
+  function remaining(x, now = Date.now()) { return x.running ? Math.max(0, (x.endsAt - now) / 1000) : x.left; }
+  function overtime(x, now = Date.now()) { return x.done && x.doneAt ? Math.max(0, (now - x.doneAt) / 1000) : 0; }
+  function fmt(sec) {
+    sec = Math.max(0, Math.ceil(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(s).padStart(2, '0');
+  }
+  function clockText(x, now) { return x.done ? '+' + fmt(overtime(x, now)) : fmt(remaining(x, now)); }
+  function timeOfDay(ms) { return new Intl.DateTimeFormat(local(locales), { hour: '2-digit', minute: '2-digit' }).format(ms); }
+  function state(x, now = Date.now()) {
+    if (x.done) return x.ack ? 'idle' : overtime(x, now) > LATE_SEC ? 'late' : 'done';
+    if (x.running) { const r = remaining(x, now); return r <= 60 || r <= x.total * .1 ? 'soon' : 'fine'; }
+    return x.left < x.total ? 'paused' : 'idle';
+  }
+  function focusTimer(now) {
+    const ringing = timers.filter(x => x.done && !x.ack).sort((a, b) => a.doneAt - b.doneAt);
+    if (ringing.length) return ringing[0];
+    const running = timers.filter(x => x.running).sort((a, b) => remaining(a, now) - remaining(b, now));
+    if (running.length) return running[0];
+    return timers.find(x => !x.done && x.left < x.total) || timers.find(x => !x.done) || timers[0] || null;
+  }
+
+  /* ---------- actions ---------- */
+  function start(x) {
+    ensureAudio(true);
+    if (x.done || x.left <= 0) x.left = x.total;
+    x.endsAt = Date.now() + x.left * 1000;
+    x.running = true; x.done = false; x.ack = true; x.doneAt = null;
+    commit();
+  }
+  function pause(x) { x.left = remaining(x); x.running = false; commit(); }
+  function reset(x) { x.running = false; x.left = x.total; x.done = false; x.ack = true; x.doneAt = null; commit(); }
+  function heard(x) { x.ack = true; x.done = false; x.left = x.total; x.doneAt = null; lastRing.delete(x.id); commit(); }
+  function plusOne(x) {
+    ensureAudio(true);
+    if (x.running) x.endsAt += 60000;
+    else { x.left = 60; x.endsAt = Date.now() + 60000; x.running = true; x.done = false; x.ack = true; x.doneAt = null; }
+    commit();
+  }
+  function remove(x) {
+    if (x.running && !confirm(t('deleteRunning', { name: nameOf(x) }))) return;
+    timers = timers.filter(y => y !== x); lastRing.delete(x.id); commit();
+  }
+  function finish(x) {
+    x.running = false; x.left = 0; x.done = true; x.ack = false; x.doneAt = x.endsAt;
+    ring(x);
+  }
+  function ring(x) {
+    lastRing.set(x.id, { at: Date.now(), count: (lastRing.get(x.id)?.count || 0) + 1 });
+    playTone(x.tone, true);
+    speak(t('speakDone', { name: nameOf(x) }));
+    if (navigator.vibrate) try { navigator.vibrate([300, 150, 300]); } catch {}
+  }
+  function commit() { save(); render(); }
+
+  /* ---------- sound & voice ---------- */
+  function ensureAudio(fromGesture = false) {
+    if (!audio) {
+      try { audio = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch { if (fromGesture) notify(t('noAudio')); return null; }
+    }
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
     return audio;
   }
   function playTone(id, queue = false) {
     const ac = ensureAudio(); if (!ac) return;
-    if (queue && ac.state !== 'running') {
-      warn('Ein Timer ist abgelaufen. Für Ton muss die Seite zuvor mit einem Tap aktiviert sein.');
-      return;
-    }
+    if (queue && ac.state !== 'running') { notify(t('audioBlocked')); return; }
     const t0 = queue ? Math.max(ac.currentTime, nextAlarm) : ac.currentTime;
-    if (queue) nextAlarm = t0 + .92;
-    const beep = (f, t, d, type = 'sine', vol = 0.25) => {
+    if (queue) nextAlarm = t0 + .95;
+    const beep = (f, at, d, type = 'sine', vol = .25) => {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.05);
+      g.gain.setValueAtTime(.0001, at);
+      g.gain.exponentialRampToValueAtTime(vol, at + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, at + d);
+      o.connect(g).connect(ac.destination); o.start(at); o.stop(at + d + .05);
     };
-    if (id === 0) { [880, 880, 880, 1174].forEach((f, i) => beep(f, t0 + i * 0.18, 0.16)); }
-    else if (id === 1) { for (let i = 0; i < 8; i++) beep(1200, t0 + i * 0.07, 0.06, 'square', 0.12); }
-    else if (id === 2) { beep(523, t0, 0.15); beep(659, t0 + 0.12, 0.15); beep(784, t0 + 0.24, 0.3); beep(1046, t0 + 0.4, 0.45, 'triangle', 0.3); }
-    else { for (let i = 0; i < 10; i++) beep(700 + (i % 2) * 300, t0 + i * 0.05, 0.05, 'sawtooth', 0.1); }
+    if (id === 0) [880, 880, 880, 1174].forEach((f, i) => beep(f, t0 + i * .18, .16));
+    else if (id === 1) for (let i = 0; i < 8; i++) beep(1200, t0 + i * .07, .06, 'square', .12);
+    else if (id === 2) { beep(523, t0, .15); beep(659, t0 + .12, .15); beep(784, t0 + .24, .3); beep(1046, t0 + .4, .45, 'triangle', .3); }
+    else for (let i = 0; i < 10; i++) beep(700 + (i % 2) * 300, t0 + i * .05, .05, 'sawtooth', .1);
   }
   function speak(text) {
     try {
       if (!('speechSynthesis' in window)) return;
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'de-CH'; u.rate = 1.05;
+      u.lang = local(locales); u.rate = 1.05;
       speechSynthesis.speak(u);
-    } catch (e) { /* egal */ }
+    } catch {}
   }
-  async function holdWakeLock() {
-    if (!navigator.wakeLock || lockPending || wakeLock || document.hidden || !timers.some(t => t.running)) return;
-    lockPending = true;
-    try {
-      wakeLock = await navigator.wakeLock.request('screen');
-      const lock = wakeLock;
-      lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
-      if (!timers.some(t => t.running)) await lock.release();
-    } catch { /* Countdown remains based on clock time. */ }
-    finally { lockPending = false; }
-  }
-  function remaining(t) {
-    if (!t.running) return t.pausedLeft ?? t.total;
-    return Math.max(0, t.total - (Date.now() - t.startedAt) / 1000 - (t.pausedAccum || 0));
-  }
-  function fmt(sec) {
-    sec = Math.max(0, Math.ceil(sec));
-    const m = Math.floor(sec / 60), s = sec % 60;
-    return (m > 99 ? m : String(m).padStart(2, '0')) + ':' + String(s).padStart(2, '0');
-  }
-  function render() {
-    grid.innerHTML = '';
-    if (!timers.length) {
-      grid.innerHTML = '<p class="hint">Noch keine Timer. Tippe auf «+ Timer».</p>';
+  document.addEventListener('pointerdown', () => ensureAudio(), { passive: true });
+
+  /* ---------- screen on ---------- */
+  function wantLock() { return !document.hidden && (cookMode || timers.some(x => x.running || (x.done && !x.ack))); }
+  async function syncLock() {
+    if (!wantLock()) {
+      if (wakeLock) { const lock = wakeLock; wakeLock = null; lock.release().catch(() => {}); }
       return;
     }
-    timers.forEach(t => {
-      const total = t.total;
-      const left = remaining(t);
-      const el = document.createElement('div');
-      el.className = 'tile' + (t.done ? ' done' : '');
-      el.style.background = COLORS[t.color % COLORS.length];
-      el.innerHTML = '<div class="name">' + esc(t.name) + (t.done ? ' · fertig' : '') + '</div>' +
-        '<div class="clock">' + fmt(left) + '</div>' +
-        '<div class="bar"><i style="width:' + (total ? Math.min(100, left / total * 100) : 0) + '%"></i></div>' +
-        '<div class="btns">' +
-        '<button data-a="toggle">' + (t.running ? '⏸ Pause' : '▶ Start') + '</button>' +
-        '<button data-a="reset" aria-label="Zurücksetzen">↺</button>' +
-        '<button data-a="del" aria-label="Löschen">🗑</button></div>';
-      el.querySelector('[data-a=toggle]').onclick = () => toggle(t);
-      el.querySelector('[data-a=reset]').onclick = () => { t.running = false; t.pausedLeft = null; t.pausedAccum = 0; t.done = false; save(); render(); };
-      el.querySelector('[data-a=del]').onclick = () => { timers = timers.filter(x => x !== t); save(); render(); };
-      grid.appendChild(el);
-    });
+    if (wakeLock || lockPending) return;
+    if (!navigator.wakeLock) { if (cookMode) notify(t('noWake')); return; }
+    lockPending = true;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      wakeLock = lock;
+      lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+      if (!wantLock()) syncLock();
+    } catch { if (cookMode) notify(t('wakeFail')); }
+    finally { lockPending = false; }
   }
-  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-  function toggle(t) {
-    if (!ensureAudio()) warn("Dieser Browser unterstützt keinen Alarmton. Der Ablauf wird angezeigt.");
-    if (t.running) {
-      t.pausedAccum = (t.pausedAccum || 0) + (Date.now() - t.startedAt) / 1000;
-      t.pausedLeft = Math.max(0, t.total - t.pausedAccum);
-      t.running = false;
-    } else {
-      if (t.done || t.pausedLeft === 0) { t.pausedLeft = null; t.pausedAccum = 0; }
-      t.startedAt = Date.now();
-      t.running = true; t.done = false;
-    }
-    save(); render(); holdWakeLock();
-  }
-  function tick() {
-    let changed = false;
-    timers.forEach((t, i) => {
-      if (!t.running) return;
-      const left = remaining(t);
-      if (left === 0) {
-        t.done = true; t.running = false; t.pausedLeft = 0; changed = true;
-        playTone(t.tone, true);
-        speak(t.name + ' ist fertig!');
-      } else {
-        const tile = grid.children[i];
-        tile.querySelector('.clock').textContent = fmt(left);
-        tile.querySelector('.bar i').style.width = left / t.total * 100 + '%';
-      }
-    });
-    if (changed) { save(); render(); }
-    if (!timers.some(t => t.running) && wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
-  }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); holdWakeLock(); } });
-  // Formular
-  const fColors = $('#fColors'), fTones = $('#fTones');
-  COLORS.forEach((c, i) => {
-    const b = document.createElement('button');
-    b.setAttribute('aria-label', ['Rot','Gelb','Grün','Blau','Violett','Rosa'][i]);
-    b.className = 'sw' + (i === selColor ? ' sel' : ''); b.style.background = c;
-    b.onclick = () => { selColor = i; fColors.querySelectorAll('.sw').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
-    fColors.appendChild(b);
-  });
-  TONES.forEach(tn => {
-    const b = document.createElement('button');
-    b.className = 'tone' + (tn.id === selTone ? ' sel' : ''); b.textContent = tn.name;
-    b.onclick = () => { selTone = tn.id; ensureAudio(); playTone(tn.id); fTones.querySelectorAll('.tone').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
-    fTones.appendChild(b);
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') sheet.classList.remove('open'); });
-  $('#addBtn').onclick = () => { editing = null; $('#sheetTitle').textContent = 'Neuer Timer'; sheet.classList.add('open'); };
-  $('#cancelBtn').onclick = () => sheet.classList.remove('open');
-  $('#saveBtn').onclick = () => {
-    const name = $('#fName').value.trim() || 'Timer';
-    const min = Math.max(1, Math.min(600, parseInt($('#fMin').value, 10) || 1));
-    if (editing) {
-      editing.name = name; editing.total = min * 60; editing.color = selColor; editing.tone = selTone;
-      if (!editing.running) editing.pausedLeft = null;
-    } else {
-      timers.push({ name, total: min * 60, color: selColor, tone: selTone, running: false, pausedLeft: null, done: false });
-    }
-    save(); render(); sheet.classList.remove('open');
+  $('cook').onclick = () => {
+    cookMode = !cookMode;
+    try { localStorage.setItem(COOK_KEY, cookMode ? '1' : '0'); } catch {}
+    notify(t(cookMode ? 'cookOn' : 'cookOff'));
+    renderCook(); syncLock();
   };
-  setInterval(tick, 500);
-  render();
+  function renderCook() {
+    $('cook').setAttribute('aria-pressed', String(cookMode));
+    $('cook').title = t(cookMode ? 'cookOn' : 'cookOff');
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); syncLock(); });
+
+  /* ---------- render ---------- */
+  function signature(now) {
+    const f = focusTimer(now);
+    return (f ? f.id : '-') + '|' + timers.map(x => x.id + state(x, now)).join(',');
+  }
+  function mkButton(label, cls, fn) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = fn;
+    return b;
+  }
+  function metaText(x, s, now) {
+    if (x.running) return t('readyAt', { time: timeOfDay(now + remaining(x, now) * 1000) });
+    if (s === 'done' || s === 'late') return t('stateDone') + ' · ' + t('overdue');
+    if (s === 'paused') return t('statePaused');
+    return t('minutes', { n: +(x.total / 60).toFixed(1) });
+  }
+  function render() {
+    const now = Date.now();
+    lastSig = signature(now);
+    const f = focusTimer(now);
+    const s = f ? state(f, now) : 'empty';
+    const hero = $('hero');
+    hero.dataset.state = s;
+    const runningCount = timers.filter(x => x.running).length;
+    const label = !f ? '' : s === 'done' || s === 'late' ? t('labelDone') : s === 'paused' ? t('labelPaused')
+      : f.running ? t('labelNext') : t('labelReady');
+    $('hero-label').textContent = label + (runningCount > 1 ? ' / ' + t('running', { n: runningCount }) : '');
+    $('hero-name').textContent = f ? nameOf(f) : t('heroEmpty');
+    $('hero-clock').hidden = !f;
+    $('hero-clock').textContent = f ? clockText(f, now) : '';
+    const preset = f && presets[f.preset];
+    $('hero-detail').textContent = !f ? t('empty') : (s === 'fine' && preset) ? local(preset.lines) : t(s);
+    $('hero-meta').textContent = f && f.running ? t('readyAt', { time: timeOfDay(now + remaining(f, now) * 1000) }) : '';
+    const main = $('hero-main');
+    main.hidden = false;
+    if (!f) { main.textContent = t('add'); main.onclick = () => openForm(); }
+    else if (s === 'done' || s === 'late') { main.textContent = t('heard'); main.onclick = () => heard(f); }
+    else if (f.running) { main.textContent = t('pause'); main.onclick = () => pause(f); }
+    else { main.textContent = s === 'paused' ? t('resume') : f.done ? t('again') : t('start'); main.onclick = () => start(f); }
+    $('hero-plus').hidden = !f || !(f.running || s === 'done' || s === 'late');
+    $('hero-plus').onclick = f ? () => plusOne(f) : null;
+
+    const grid = $('grid');
+    const focusId = document.activeElement?.closest?.('[data-id]')?.dataset.id;
+    const focusAct = document.activeElement?.dataset?.act;
+    grid.replaceChildren();
+    for (const x of timers) {
+      const ts = state(x, now);
+      const li = document.createElement('li');
+      li.className = 'tile'; li.dataset.id = x.id; li.dataset.state = ts;
+      li.style.setProperty('--bg', colours[x.colour].bg);
+      li.style.setProperty('--fg', colours[x.colour].fg);
+      li.innerHTML = '<div class="tile-top"><div><div class="tile-name"></div><div class="tile-meta"></div></div></div>'
+        + '<div class="tile-clock"></div><div class="track" aria-hidden="true"><span class="fill"></span></div><div class="tile-btns"></div>';
+      li.querySelector('.tile-name').textContent = nameOf(x);
+      li.querySelector('.tile-meta').textContent = metaText(x, ts, now);
+      li.querySelector('.tile-clock').textContent = clockText(x, now);
+      li.querySelector('.fill').style.width = barWidth(x, now);
+      const btns = li.querySelector('.tile-btns');
+      const ringing = ts === 'done' || ts === 'late';
+      const mainBtn = ringing ? mkButton(t('heard'), 'main', () => heard(x))
+        : x.running ? mkButton(t('pause'), 'main', () => pause(x))
+        : mkButton(ts === 'paused' ? t('resume') : x.done ? t('again') : t('start'), 'main', () => start(x));
+      mainBtn.dataset.act = 'main';
+      const resetBtn = mkButton('↺', '', () => reset(x)); resetBtn.setAttribute('aria-label', t('reset') + ': ' + nameOf(x)); resetBtn.dataset.act = 'reset';
+      const editBtn = mkButton('✎', '', () => openForm(x)); editBtn.setAttribute('aria-label', t('edit') + ': ' + nameOf(x)); editBtn.dataset.act = 'edit';
+      const delBtn = mkButton('×', '', () => remove(x)); delBtn.setAttribute('aria-label', t('delete') + ': ' + nameOf(x)); delBtn.dataset.act = 'del';
+      btns.append(mainBtn, resetBtn, editBtn, delBtn);
+      grid.append(li);
+      if (focusId === x.id && focusAct) li.querySelector('[data-act="' + focusAct + '"]')?.focus({ preventScroll: true });
+    }
+    updateTitle(f, now);
+    syncLock();
+  }
+  function barWidth(x, now) {
+    if (x.done) return '0%';
+    return Math.min(100, remaining(x, now) / x.total * 100) + '%';
+  }
+  function updateTitle(f, now) {
+    document.title = f && (f.running || (f.done && !f.ack)) ? clockText(f, now) + ' · ' + nameOf(f) : t('title');
+  }
+
+  /* ---------- tick ---------- */
+  function tick() {
+    const now = Date.now();
+    let changed = false;
+    for (const x of timers) {
+      if (x.running && remaining(x, now) <= 0) { finish(x); changed = true; }
+      else if (x.done && !x.ack) {
+        const r = lastRing.get(x.id);
+        if (!r) lastRing.set(x.id, { at: now, count: MAX_RINGS }); // restored from storage: no instant replay
+        else if (r.count < MAX_RINGS && now - r.at >= REMIND_MS) ring(x);
+      }
+    }
+    if (changed) save();
+    if (changed || signature(now) !== lastSig) { render(); return; }
+    const f = focusTimer(now);
+    if (f) $('hero-clock').textContent = clockText(f, now);
+    for (const li of $('grid').children) {
+      const x = timers.find(y => y.id === li.dataset.id); if (!x) continue;
+      li.querySelector('.tile-clock').textContent = clockText(x, now);
+      li.querySelector('.fill').style.width = barWidth(x, now);
+    }
+    updateTitle(f, now);
+  }
+
+  /* ---------- form ---------- */
+  function markPressed(container, index) {
+    [...container.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+  }
+  function buildForm() {
+    $('presets').replaceChildren(...Object.entries(presets).map(([id, p]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.dataset.preset = id;
+      b.innerHTML = '<span></span><small></small>';
+      b.firstChild.textContent = local(p.names);
+      b.lastChild.textContent = t('minutes', { n: p.min });
+      b.onclick = () => choosePreset(id);
+      return b;
+    }));
+    $('f-colours').replaceChildren(...colours.map((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sw'; b.style.background = c.bg;
+      b.setAttribute('aria-label', local(c.names)); b.title = local(c.names);
+      b.onclick = () => { selColour = i; markPressed($('f-colours'), i); };
+      return b;
+    }));
+    $('f-tones').replaceChildren(...tones.map((names, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tone'; b.textContent = local(names);
+      b.onclick = () => { selTone = i; ensureAudio(true); playTone(i); markPressed($('f-tones'), i); };
+      return b;
+    }));
+  }
+  function showPresetSelection() {
+    for (const b of $('presets').children) b.setAttribute('aria-pressed', String(b.dataset.preset === selPreset));
+    const p = presets[selPreset];
+    $('preset-line').hidden = !p;
+    $('preset-line').textContent = p ? local(p.lines) : '';
+    markPressed($('f-colours'), selColour);
+    markPressed($('f-tones'), selTone);
+  }
+  function freeColour(wanted) {
+    const used = new Set(timers.filter(x => x !== editing).map(x => x.colour));
+    if (!used.has(wanted)) return wanted;
+    for (let i = 0; i < colours.length; i++) if (!used.has(i)) return i;
+    return wanted;
+  }
+  function freeTone(wanted) {
+    const used = new Set(timers.filter(x => x !== editing && (x.running || !x.done)).map(x => x.tone));
+    if (!used.has(wanted)) return wanted;
+    for (let i = 0; i < tones.length; i++) if (!used.has(i)) return i;
+    return wanted;
+  }
+  function choosePreset(id) {
+    const p = presets[id];
+    selPreset = id;
+    $('f-name').value = local(p.names);
+    $('f-min').value = p.min;
+    $('f-min').setCustomValidity('');
+    if (!editing) { selColour = freeColour(p.colour); selTone = freeTone(p.tone); }
+    showPresetSelection();
+  }
+  function openForm(x = null) {
+    editing = x;
+    buildForm();
+    $('timer-title').textContent = t(x ? 'editTimer' : 'newTimer');
+    $('f-name').placeholder = t('namePlaceholder');
+    if (x) {
+      selPreset = x.preset && nameOf(x) === local(presets[x.preset].names) ? x.preset : '';
+      $('f-name').value = nameOf(x);
+      $('f-min').value = +(x.total / 60).toFixed(2);
+      selColour = x.colour; selTone = x.tone;
+    } else {
+      selPreset = ''; $('f-name').value = ''; $('f-min').value = 10;
+      selColour = freeColour(timers.length % colours.length); selTone = freeTone(timers.length % tones.length);
+    }
+    $('f-min').setCustomValidity('');
+    $('submit-start').textContent = x && x.running ? t('save') : t('startNow');
+    $('submit-save').textContent = t(x ? 'save' : 'saveOnly');
+    $('submit-save').hidden = Boolean(x && x.running);
+    showPresetSelection();
+    $('timer-dialog').showModal();
+    if (!x) $('presets').firstChild.focus();
+  }
+  $('f-name').oninput = () => {
+    if (selPreset && $('f-name').value.trim() !== local(presets[selPreset].names)) { selPreset = ''; showPresetSelection(); }
+  };
+  $('f-min').oninput = () => $('f-min').setCustomValidity('');
+  $('close-dialog').onclick = () => $('timer-dialog').close();
+  $('add').onclick = () => openForm();
+  $('timer-form').onsubmit = event => {
+    event.preventDefault();
+    const minutes = parseFloat(String($('f-min').value).replace(',', '.'));
+    if (!Number.isFinite(minutes) || minutes < .5 || minutes > 600) {
+      $('f-min').setCustomValidity(t('badMinutes')); $('f-min').reportValidity(); return;
+    }
+    const total = Math.round(minutes * 60);
+    const typed = $('f-name').value.trim().slice(0, 30);
+    const preset = selPreset && typed === local(presets[selPreset].names) ? selPreset : undefined;
+    const name = preset ? presets[preset].names[0] : typed || t('defaultName');
+    const wantsStart = event.submitter?.value !== 'save';
+    let x = editing;
+    if (x && !timers.includes(x)) x = null;
+    if (x) {
+      const now = Date.now();
+      if (x.running) {
+        const elapsed = x.total - remaining(x, now);
+        x.endsAt = now + Math.max(1, total - elapsed) * 1000;
+      } else if (total !== x.total) { x.left = total; x.done = false; x.ack = true; x.doneAt = null; }
+      Object.assign(x, { name, preset, total, colour: selColour, tone: selTone });
+    } else {
+      x = { id: newId(), name, preset, total, colour: selColour, tone: selTone, running: false, left: total, done: false, ack: true, doneAt: null };
+      timers.push(x);
+    }
+    $('timer-dialog').close();
+    if (wantsStart && !x.running) start(x); else commit();
+  };
+
+  /* ---------- language ---------- */
+  function applyLanguage() {
+    document.documentElement.lang = local(locales);
+    $('language').value = language;
+    $('language').setAttribute('aria-label', t('language'));
+    document.querySelectorAll('[data-copy]').forEach(el => { el.textContent = t(el.dataset.copy); });
+    renderCook();
+    render();
+  }
+  $('language').onchange = event => {
+    language = event.target.value;
+    try { localStorage.setItem(LANG_KEY, language); } catch {}
+    notify('');
+    applyLanguage();
+  };
+
+  applyLanguage();
+  setInterval(tick, 250);
 })();
 </script>
 </body>
